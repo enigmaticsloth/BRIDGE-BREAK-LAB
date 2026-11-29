@@ -76,9 +76,19 @@ def exercise(page, stage):
              "width":.12*scene_box["width"],"height":.25*scene_box["height"] }
     def field():
         return Image.open(BytesIO(page.screenshot(clip=scene_box))).convert("RGB")
+    # Measure the movement of painted forms independently of passing cloud shadows.
+    lighting=page.add_style_tag(content="canvas.cloud-shadow{visibility:hidden!important}")
     before=field()
     page.wait_for_timeout(1400)
     after=field()
+    lighting.evaluate("el=>el.remove()")
+    fixed_bark={}
+    for tree,patch in {"oak_base":(54,232,65,243),"oak_fork":(115,100,124,109),
+                       "willow_base":(1941,268,1953,280)}.items():
+        box=tuple(round(v*(before.width/2048 if i%2==0 else before.height/768)) for i,v in enumerate(patch))
+        delta=ImageChops.difference(before.crop(box),after.crop(box))
+        fixed_bark[tree]=delta.getbbox() is None
+        assert fixed_bark[tree], f"Wind displaced the painted bark at {tree}"
     changes={}
     for zone,box in {"left_oak":(.05,.01,.24,.16),"left_flowers":(.008,.64,.045,.90),
                      "willow":(.81,.05,.93,.30),"clouds":(.35,.02,.60,.12),
@@ -184,7 +194,38 @@ def exercise(page, stage):
     assert not unstable, f"HUD position changed during test: {unstable}"
     return {"starter_first_break": first, "repaired_8t": repaired,
             "repaired_10t_first_break": heavy_first, "final_state": "build", "hud_position_changes": unstable,
-            "wind_moves_and_pauses": True, "scenery_rgb_changes": changes, "impact_droplets": spray}
+            "wind_moves_and_pauses": True, "scenery_rgb_changes": changes, "stationary_bark":fixed_bark,
+            "impact_droplets": spray}
+
+
+def check_shoreline(context):
+    # Drive the shipped renderer with waves beside both banks and the island.
+    # A transparent canvas isolates the water strokes from the landscape pigment.
+    page=context.new_page()
+    try:
+        page.set_content('<canvas id="test" width="2400" height="900"></canvas><img id="truckSprite">')
+        for name in ("structure","water","physics","render"):
+            page.add_script_tag(path=str(ROOT/"game"/(name+".js")))
+        result=page.evaluate("""() => {
+          const plan={nodes:[],members:[]},sim=BridgePhysics.start(plan,8),canvas=document.querySelector('canvas');
+          sim.time=2.2;
+          sim.water.waves=[[112,148],[356,148],[271,120],[242,148]].map(([x,y])=>({x:x/.4,y:y/.4,t:.9,size:32}));
+          BridgeView.frame(canvas,{plan,sim,tonnes:8});
+          const c=canvas.getContext('2d');
+          function ink(x,y,w,h){
+            const bytes=c.getImageData(x*5,y*5,w*5,h*5).data;
+            let count=0;
+            for(let i=3;i<bytes.length;i+=4)if(bytes[i])count++;
+            return count;
+          }
+          return {left_bank:ink(60,132,40,29),right_bank:ink(373,130,45,30),
+            meadow_island:ink(263,118,16,5),open_water:ink(145,130,160,38)};
+        }""")
+        assert all(result[name]==0 for name in ("left_bank","right_bank","meadow_island")), result
+        assert result["open_water"]>100, result
+        return result
+    finally:
+        page.close()
 
 
 def main():
@@ -240,6 +281,7 @@ def main():
                 page.wait_for_function("document.getElementById('left-state').textContent === 'Ready'")
                 page.click("#pause")
                 assert page.locator("#pause").inner_text() == "Resume"
+                report["surface_wave_pixels"]=check_shoreline(context)
                 context.close()
                 browser.close()
             faults = [k for k in ("external_requests","console_errors","page_errors","failed_resources") if report[k]]

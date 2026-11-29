@@ -2,6 +2,37 @@
 globalThis.BridgeWater=(()=>{
   const level=370,bed=438,gravity=480;
   const waveSpeed=67;
+  // Shoreline in the painting's 480 × 180 composition. The near reeds obscure
+  // the left margin. Two separate dry islands interrupt the distant channel.
+  const shoreline=[
+    [103,129],[109,128],[124,127],[133,123],[155,121],[166,120],[183,117],[200,116],
+    [214,113],[229,112],[235,108],[250,105],[263,105],[278,103],[302,102],[320,101],
+    [337,100],[350,98],[365,97],[366,98],[348,101],[332,103],[315,105],[308,107],
+    [323,109],[347,109],[357,112],[371,112],[371,129],[369,136],[368,142],[364,148],
+    [359,151],[355,159],[353,168],[349,173],[348,180],[142,180],[140,172],[137,167],
+    [137,161],[133,158],[132,154],[129,154],[128,148],[124,146],[120,145],[116,141],
+    [113,141],[110,139],[105,140]
+  ];
+  const islands=[
+    [[213,124],[223,123],[229,122],[231,119],[235,117],[238,112],[243,113],[247,110],
+     [251,111],[254,105],[259,105],[263,108],[269,106],[277,110],[282,114],[291,116],
+     [303,115],[315,115],[318,117],[327,117],[332,120],[326,124],[314,126],[294,126],
+     [285,125],[276,126],[264,125],[250,124],[242,124],[233,125],[223,125]],
+    [[324,107],[335,106],[344,104],[356,102],[366,101],[370,102],[371,109],[355,111],[342,109]]
+  ];
+  let surfacePath,outerBank;
+  function clipSurface(c){
+    if(!surfacePath){
+      surfacePath=new Path2D();
+      for(const outline of [shoreline,...islands]){
+        surfacePath.moveTo(...outline[0]);
+        for(let i=1;i<outline.length;i++)surfacePath.lineTo(...outline[i]);
+        surfacePath.closePath();
+        if(outline===shoreline)outerBank=new Path2D(surfacePath);
+      }
+    }
+    c.clip(outerBank);c.clip(surfacePath,"evenodd");
+  }
   function start(){return {waves:[],drops:[],strikes:0};}
   function height(sim,x){
     let h=level;
@@ -45,5 +76,5 @@ globalThis.BridgeWater=(()=>{
     w.drops=w.drops.filter(p=>p.vy<0 || p.y<level);
     while(w.waves.length && sim.time-w.waves[0].t>=3.1)w.waves.shift();
   }
-  return {level,bed,waveSpeed,start,height,immersion,advance};
+  return {level,bed,waveSpeed,start,height,immersion,advance,clipSurface};
 })();

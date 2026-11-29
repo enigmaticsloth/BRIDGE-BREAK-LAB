@@ -115,23 +115,44 @@ globalThis.BridgeView = (() => {
       line(c,a,b,"#fff1ca",1.48);line(c,a,b,"#8e504e",.68);
     }
   }
+  function waveCrests(c,w,t){
+    const x=w.x*scale,y=w.y*scale,size=w.size*scale,phase=w.x*.043+w.t*.7;
+    const energy=Math.min(1,.23+w.size/36),life=Math.max(0,1-t/(1.35+1.65*energy));
+    if(!life)return;
+    for(const delay of [0,.34]){
+      const age=t-delay;
+      if(age<=0)continue;
+      const rx=size*.37+age*BridgeWater.waveSpeed*scale;
+      const ry=size*.085+age*2.38,drift=age*1.3;
+      // Short, uneven crests catch light in patches. Their phase stays attached
+      // to the expanding front so highlights never jump between animation frames.
+      for(let j=0;j<7;j++){
+        const start=j*.898+Math.sin(j*2.36+phase)*.24+phase;
+        const arc=.30+.29*(1+Math.sin(j*1.69+phase));
+        const near=.64+.32*Math.sin(start+arc*.5);
+        c.globalAlpha=Math.min(1,age*12)*life*life*near*energy*(delay?.42:.82);
+        for(let i=0;i<2;i++){
+          c.beginPath();
+          for(let k=0;k<=8;k++){
+            const a=start+arc*k/8,rough=1+.039*Math.sin(3*a+phase)+.026*Math.cos(5*a-phase);
+            const px=x+drift+rx*rough*Math.cos(a);
+            const py=y+ry*rough*Math.sin(a)+.17*Math.sin(7*a+phase)+(i?0:.46);
+            if(k===0)c.moveTo(px,py);else c.lineTo(px,py);
+          }
+          c.lineWidth=i?.32+energy*.24:.59;
+          c.strokeStyle=i?(j%3===1?"#d2e5d5":"#f5ebc9"):"#668d91";c.stroke();
+        }
+      }
+    }
+  }
   function ripples(c,sim){
     const {waves,drops}=sim.water;
+    c.save();BridgeWater.clipSurface(c);c.lineCap="round";
+    for(const w of waves)waveCrests(c,w,sim.time-w.t);
+    c.restore();
     c.save();
     for(const w of waves){
       const t=sim.time-w.t,x=w.x*scale,y=w.y*scale,spread=w.size*scale;
-      const fade=Math.min(1,t*13)*Math.max(0,1-t/3.1);
-      for(const delay of [0,.29,.62]){
-        const age=t-delay;
-        if(age<=0)continue;
-        const rx=spread*.42+age*BridgeWater.waveSpeed*scale,ry=spread*.12+age*2.1;
-        c.globalAlpha=fade*(1-delay*.7);
-        c.beginPath();c.ellipse(x,y+.55,rx,ry,0,.07,3.05);
-        c.strokeStyle="#617f8a";c.lineWidth=.72;c.stroke();
-        c.beginPath();c.ellipse(x,y,rx,ry,0,.04,3.1);
-        c.moveTo(x+rx*Math.cos(3.48),y+ry*Math.sin(3.48));c.ellipse(x,y,rx,ry,0,3.48,5.75);
-        c.strokeStyle="#f4e5bc";c.lineWidth=.48+spread*.027;c.stroke();
-      }
       if(t<.51){
         const u=t/.51,r=spread*(.35+1.3*u),h=spread*Math.sin(u*Math.PI)*.93;
         c.globalAlpha=(1-u)*.88;c.fillStyle="#96c6c0";c.beginPath();c.moveTo(x-r,y);
@@ -193,7 +214,7 @@ globalThis.BridgeView = (() => {
         const surface=BridgeWater.level*scale;
         const depth=c.createLinearGradient(0,surface,0,height);
         depth.addColorStop(0,"rgba(127,177,174,.13)");depth.addColorStop(1,"rgba(103,157,160,.67)");
-        c.save();c.globalCompositeOperation="source-atop";c.fillStyle=depth;
+        c.save();BridgeWater.clipSurface(c);c.globalCompositeOperation="source-atop";c.fillStyle=depth;
         c.fillRect(0,surface,width,height-surface);c.restore();
       }
       ripples(c,sim);

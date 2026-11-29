@@ -9,9 +9,12 @@ globalThis.BridgeWeather=(()=>{
       outline:[[127,0],[378,0],[375,28],[348,38],[313,29],[286,34],[268,44],[246,34],[220,25],[206,29],[184,24],[157,32],[125,38]]},
     {x:16,y:0,w:127,h:45,kind:"oak",gain:2.25,
       outline:[[16,0],[143,0],[132,12],[103,18],[84,25],[66,26],[54,38],[33,40],[20,29]]},
-    {x:0,y:34,w:31,h:37,kind:"leaf",gain:2.15},
+    {x:0,y:34,w:31,h:37,kind:"oak",gain:1.2},
     {x:370,y:0,w:110,h:64,kind:"willow",gain:1.35},
-    {x:201,y:43,w:104,h:53,kind:"poplar",gain:.65},
+    {x:242,y:42,w:16,h:35,kind:"poplar",gain:.64,
+      outline:[[243,72],[246,61],[246,52],[249,43],[252,51],[253,57],[256,65],[256,73],[251,77]]},
+    {x:254,y:48,w:16,h:30,kind:"poplar",gain:.56,
+      outline:[[255,73],[257,61],[258,53],[261,49],[264,57],[267,67],[268,74],[262,78]]},
     {x:126,y:117,w:225,h:63,kind:"river",gain:.40},
     {x:0,y:99,w:26,h:58,kind:"leaf",gain:3.1,
       outline:[[0,102],[7,100],[12,107],[14,116],[21,120],[26,142],[22,157],[0,157]]},
@@ -26,6 +29,30 @@ globalThis.BridgeWeather=(()=>{
   const layers=[];
   let texture,clock=0,last=null,frameAt=-1,paused=false;
   const motion=matchMedia("(prefers-reduced-motion: reduce)");
+  // Trace the load-bearing wood against the original 2048-pixel painting.
+  // Remove it both before displacement (no duplicate bark) and after (no
+  // sliding leaf texture over the fork). The still painting supplies the bark.
+  const bark=new Path2D();
+  function wood(outline){
+    const k=W/2048;
+    outline.forEach(([x,y],i)=>{if(i)bark.lineTo(x*k,y*k);else bark.moveTo(x*k,y*k);});
+    bark.closePath();
+  }
+  wood([[0,299],[15,230],[38,192],[53,160],[47,130],[31,82],[29,37],[20,4],[32,0],
+    [48,32],[55,74],[74,129],[82,147],[99,121],[109,88],[107,47],[93,17],[90,0],
+    [113,0],[126,34],[129,67],[148,57],[176,27],[201,5],[213,0],[242,0],[231,13],
+    [206,31],[179,52],[168,70],[181,69],[211,62],[233,48],[250,28],[268,14],[280,17],
+    [262,38],[252,50],[274,48],[304,40],[316,45],[297,59],[266,66],[246,68],[229,79],
+    [207,89],[180,95],[161,107],[150,125],[137,146],[123,154],[106,178],[92,211],
+    [80,241],[73,270],[77,293],[87,304],[56,307],[30,300],[0,309]]);
+  wood([[1910,326],[1927,300],[1931,267],[1927,240],[1917,218],[1903,197],[1881,180],
+    [1857,169],[1844,169],[1836,162],[1853,157],[1878,164],[1894,171],[1888,151],
+    [1892,146],[1904,167],[1907,179],[1923,196],[1934,210],[1940,219],[1941,197],
+    [1947,168],[1951,158],[1954,167],[1952,190],[1954,223],[1964,240],[1974,228],
+    [1982,209],[1986,179],[1992,160],[1998,156],[1994,183],[1994,203],[2006,186],
+    [2020,170],[2048,156],[2048,169],[2028,179],[2011,195],[2000,219],[2012,212],
+    [2035,194],[2048,188],[2048,197],[2027,212],[2009,228],[1985,251],[1971,264],
+    [1966,288],[1974,306],[1991,322],[1963,324],[1945,315],[1932,327]]);
   function prepare(img,r){
     const scale=img.naturalWidth/W,w=Math.ceil(r.w*scale),h=Math.ceil(r.h*scale);
     const paper=document.createElement("canvas");paper.width=w;paper.height=h;
@@ -51,6 +78,11 @@ globalThis.BridgeWeather=(()=>{
       });
       ink.closePath();ink.fill();c.drawImage(mask,0,0);
     }
+    if(r.kind==="oak" || r.kind==="willow"){
+      c.setTransform(scale,0,0,scale,-r.x*scale,-r.y*scale);
+      c.globalCompositeOperation="destination-out";c.fill(bark);
+      c.lineWidth=1.4;c.stroke(bark);
+    }
     return paper;
   }
   function cloudDrift(c,r,img,light){
@@ -64,6 +96,7 @@ globalThis.BridgeWeather=(()=>{
   }
   function windPatch(c,r,img,t,gust,light){
     if(r.kind==="cloud"){cloudDrift(c,r,img,light);return;}
+    if(r.kind==="river"){c.save();BridgeWater.clipSurface(c);}
     const n=Math.ceil(r.h/2),step=r.h/n;
     for(let i=0;i<n;i++){
       const u=(i+.5)/n;
@@ -75,6 +108,7 @@ globalThis.BridgeWeather=(()=>{
       if(r.kind==="river")shift=Math.sin(t*1.15+i*.49)*(.48+.79*u)*gust;
       c.drawImage(img,0,i*img.height/n,img.width,img.height/n,r.x+shift,r.y+i*step,r.w,step+.04);
     }
+    if(r.kind==="river")c.restore();
   }
   function reed(c,x,y,height,lean,t,seed,blossom){
     const wind=breeze(t-x*.012),sway=wind*(Math.sin(t*1.64-x*.035)+.24*Math.sin(t*2.55+seed))*height*.24;
@@ -135,6 +169,7 @@ globalThis.BridgeWeather=(()=>{
     }
   }
   function sunOnWater(c,t,illumination){
+    c.save();BridgeWater.clipSurface(c);
     c.lineCap="round";
     for(const [x,y,phase,size] of glints){
       const crest=Math.sin(x*.062-y*.17-t*1.48+.8*Math.sin(phase+t*.4));
@@ -147,7 +182,7 @@ globalThis.BridgeWeather=(()=>{
       c.strokeStyle=phase%3>1.5?"#fff0ba":"#d8eee0";c.lineWidth=.32+light*.32;
       c.beginPath();c.moveTo(left,cy);c.quadraticCurveTo(left+len*.35,cy-.33,left+len,cy-.09);c.stroke();
     }
-    c.lineCap="butt";c.globalAlpha=1;
+    c.restore();
   }
   function render(layer,t){
     const {canvas,c}=layer;
@@ -159,6 +194,7 @@ globalThis.BridgeWeather=(()=>{
     c.setTransform(w/W,0,0,h/H,0,0);c.clearRect(0,0,W,H);
     const gust=breeze(t),light=BridgeSunlight.lightAt(t);
     if(texture)for(let i=0;i<regions.length;i++)windPatch(c,regions[i],texture[i],t,gust,light);
+    c.save();c.globalCompositeOperation="destination-out";c.fill(bark);c.restore();
     sunOnWater(c,t,light);
     for(const [x,y,h,lean,seed,flower] of plants)reed(c,x,y,h,lean,t,seed,flower);
     birds(c,t);

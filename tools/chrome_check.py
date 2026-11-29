@@ -132,13 +132,22 @@ def exercise(page, stage):
     assert counts() == (3, 0)
     page.keyboard.press("z")
     assert counts() == (3, 1)
-    page.click("#starter")
-    assert counts() == initial
+    page.keyboard.press("2")
+    for x in (360,480):
+        point(x,212)
+        point(x+120,212)
     page.keyboard.press("3")
-    point(540, 292)
-    point(720, 212, click=False)
+    for a,b in [((240,212),(360,112)),((360,112),(360,212)),((360,112),(480,212)),
+                ((360,112),(480,92)),((480,92),(480,212)),((480,92),(600,132))]:
+        point(*a)
+        point(*b)
+    assert counts()==(8,9)
+    point(480,92)
+    point(600,212,click=False)
     shot("02-workbench.jpg")
     page.keyboard.press("Escape")
+    page.click("#starter")
+    assert counts() == initial
     page.keyboard.press("Space")
     wait_state("running")
     pause_at(5.35)

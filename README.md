@@ -4,55 +4,57 @@
 [![rank](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/enigmaticsloth/BRIDGE-BREAK-LAB/rank.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300/leaderboard)
 [![reward](https://make.fun/badge/best-physics-sandbox-game-20261129-0300/enigmaticsloth/BRIDGE-BREAK-LAB/reward.svg)](https://make.fun/bounty/best-physics-sandbox-game-20261129-0300)
 
-在鹽脊峽谷架起一座 18 公尺的橋。放一輛載重車上橋，看哪根梁先斷，再回到同一份設計，改一筆重試。
+Build an 18-metre bridge across Salt Ridge Gorge. Send an eight-tonne truck across the starter bridge and watch the timber chord at midspan. When it breaks, rewind to the first fracture, add one diagonal brace and try the same load again.
 
-![內建橋在載重車下失去支撐](screenshots/01-first-fracture.jpg)
+![The starter bridge buckles under the truck. The instrument panel identifies B15 as the first member to break.](screenshots/01-first-fracture.jpg)
 
-## 開始玩
+## Play offline
 
-直接開啟 `demo.html` 可以同時觀看原橋和補強橋的 8 噸對照試驗。可暫停、重播，或按 **Original only** 放大觀看原橋崩塌。按 **Open workbench** 進入編輯器。遊戲與 demo 全部採英文介面。
+Open [the workbench](game/index.html) in desktop Chrome and press **Space** to release the truck. All game files are under `game/` and load directly from disk. For a side-by-side demonstration, open [the paired load test](demo.html). Both trucks carry eight tonnes. You can pause, replay, choose **Original only** to watch the collapse up close, or select **Open workbench** to edit the bridge.
 
-在桌面 Chrome 開啟 `game/index.html`。進入後按 **空白鍵**，預設的 8 噸測試車就會上橋。程式、場景和介面都在 `game/` 內，可直接用 `file://` 離線執行。
-
-| 操作 | 效果 |
+| Control | Action |
 | --- | --- |
-| 空白鍵 | 放車、暫停、繼續，或在殘骸與波紋靜止後重跑同一組設定 |
-| R | 回到搭建，保留測試前的設計、車重和上一次首斷紀錄 |
-| 1 接點 | 在格線放接點，金色接點是固定基座 |
-| 2 路面、3 鋼梁、4 木梁 | 點兩端連接。空格會自動補接點，再點既有梁的兩端可換材 |
-| 5 拆除 | 點梁拆梁，點接點會一併拆掉相連的梁 |
-| Z / Esc | 撤回上次搭建動作 / 取消尚未接好的梁 |
-| − / ＋ 按鈕 | 在搭建時以 2 噸為單位調整車重，範圍 2 至 16 噸 |
+| Space | Release the truck, pause or resume. Once the wreckage and ripples settle, run the same test again. |
+| R | Return to the blueprint with the truck mass and the last first-fracture reading preserved. |
+| 1 · Joint | Click a grid point to place a joint. Gold joints are fixed anchors. |
+| 2 · Deck, 3 · Steel, 4 · Timber | Click two endpoints to connect them. An empty endpoint creates a joint. To change a member's material, select the material and click its two existing endpoints. |
+| 5 · Remove | Click a member to remove it. Removing a joint also removes its connected members. |
+| Z / Esc | Undo the last edit / cancel a connection in progress. |
+| − / + buttons | While building, adjust the truck mass in two-tonne steps from 2 to 16 tonnes. |
 
-**Blank** 只留兩岸的基座，**Preset** 載入原始橋型，兩者都可以用 **Undo** 撤回。每格 0.5 公尺，路面單節最長 3.5 公尺，鋼材和木材單根最長 6 公尺。車輪可以壓在路面梁上。
+**Blank** clears the span back to its anchors. **Preset** restores the starter bridge. **Undo** works for either action. Each grid square is 0.5 metres. Deck sections can span up to 3.5 metres, and steel or timber members up to 6 metres. The truck drives on deck sections.
 
-## 同一輛車，改一根梁
+## Try a one-brace repair
 
-先用 8 噸跑內建橋。橋下中央的木梁 B15 先斷，固定儀表會留下首斷時間。測完可按 **Inspect first break** 回看斷裂現場。按 R，選 **Steel**，從 **B15 的左端** 接往 **右上方第二個路面接點**。保持 8 噸再測一次，然後加到 10 噸比較結果。
+1. Run the starter bridge at **8 t**. The timber chord **B15** fails first, at **5.94 s**. After the run, select **Inspect first break** to see where it failed.
+2. Press **R** and select **Steel**. Connect the left end of B15 to the second deck joint up and to its right.
+3. Send the **8 t** truck across again. It clears the gorge in **13.13 s** with zero broken members. Raise the load to **10 t** and run it once more to find the reinforced bridge's limit.
 
-顏色表示軸力占材料承載上限的比值，採用短時間平滑以穩定顯色。斷裂判定使用原始物理量。儀表保留整次測試的峰值、最大下撓和無斷梁通過的最高車重。
+Cool colours mark lightly loaded members. As axial force approaches a member's capacity, its colour warms. The display smooths brief fluctuations, while fracture uses the underlying force. The instruments retain peak stress, maximum sag and the heaviest truck to cross without breaking a member.
 
-## 模擬
+## How the simulation works
 
-`game/physics.js` 以每秒 360 個固定時間步更新。梁依伸縮與沿軸的相對速度傳遞力量，材料有不同質量、剛性和承載上限。超載持續約 55 毫秒就斷開連接。剛體車有兩個輪地接觸點，車輪與兩端接點互傳反力，斜面也會改變車身角速度。斷梁形成兩塊保有端點速度的剛體，各自翻轉、入水、撞上河床並滑停。`water.js` 依車、節點和斷梁入水的速度與質量產生波與飛沫，浸入越深，浮力與水阻越大。波峰以斷續弧線向外擴散，岸邊、蘆葦帶與溪中小島會遮住水面效果。儀表記錄試車結果的時間，模擬繼續運行，直到車、接點與斷片都靜止。
+[physics.js](game/physics.js) advances in 360 fixed steps per second. Members transmit force as they stretch or compress and resist relative motion along their axes. Deck, steel and timber have different masses, stiffnesses and load limits. About 55 milliseconds of sustained overload breaks a connection. The truck is a rigid body with two wheel contacts. Each wheel pushes back on the deck's endpoints, and a sloping deck changes the truck's pitch.
 
-可修改的橋型在 `structure.js`，橋面木紋、鋼梁、鉚釘、車輛和斷片由 `render.js` 繪在 2400 × 900 畫布上。`lab.js` 處理搭建、首斷回看與儀表。溪谷底畫是為本作以 ImageGen 生成的 2048 × 768 原創點彩風景。210 × 125 的載重車素材可用 `tools/paint_truck.py` 重繪。
+A broken member becomes two rigid fragments that inherit the endpoint velocities. They tumble, enter the water, hit the riverbed and slide to rest. [water.js](game/water.js) uses the mass and entry speed of the truck, joints and fragments to generate spray and waves. Buoyancy and drag increase with immersion. Banks, reeds and the island mask the expanding ripples. The instruments record the crossing or loss as soon as it happens, and the simulation continues until the truck and debris settle.
 
-`weather.js` 取用同一張底畫的柳梢、樹冠和溪水筆觸，讓它們隨風局部偏移。橡樹與柳樹的樹幹保留底畫原位，細枝、樹冠、兩岸的鳶尾與蘆葦隨風擺動，燕群扇翅與滑翔交替。`sunlight.js` 取自底畫中雲層的濃淡，投射到山谷和橋面。溪流的短波反光會隨雲影變暗。兩個對照視窗共用風景時間，風景暫停時保留原位，也遵循系統減少動態效果設定。
+[structure.js](game/structure.js) defines the editable bridge. [lab.js](game/lab.js) handles construction, fracture review and the instruments. [render.js](game/render.js) draws planks, steelwork, rivets, the truck and fragments on a 2400 × 900 canvas. The original gorge painting was generated for this game with ImageGen at 2048 × 768. The 210 × 125 truck sprite can be redrawn with [paint_truck.py](tools/paint_truck.py).
 
-## 重跑桌面 Chrome 驗收
+[weather.js](game/weather.js) animates brushstrokes from the painting. Both tree trunks stay rooted while branches, crowns, irises and reeds sway, and swallows alternate wingbeats with glides. [sunlight.js](game/sunlight.js) uses the painted clouds to shade the valley, bridge and highlights on the water. Both demo panes share a scenery clock. Pausing freezes the scene, and the game respects the system's reduced-motion setting.
 
-本機驗收工具使用 Python 的 Playwright 和已安裝的 Chrome。從專案根目錄執行，可用 `--chrome /path/to/chrome` 指定執行檔。
+## Repeat the desktop Chrome check
+
+From the repository root, run the following with Python, Playwright and Chrome installed. To select a particular Chrome executable, append `--chrome /path/to/chrome`.
 
 ```sh
 python tools/chrome_check.py --headed
 ```
 
-腳本使用獨立暫存設定檔，在離線瀏覽器中透過點擊與鍵盤測試空白搭建、拆改、暫停、首斷、修復通過、加重與重設。另外驗證兩岸樹冠、花草、雲與河面的畫面在運動時改變、暫停時靜止，再檢查車輛入水時出現飛沫、所有斷片著底。四張原始 JPEG 在整趟通過後寫入 `screenshots/`，瀏覽器版本、錯誤、外部請求和量測值記在 `local/chrome-check.json`。
+The check uses an isolated browser profile in offline mode. It builds from a blank span, edits the bridge with the mouse and keyboard, pauses a test, inspects the first fracture, repairs the span, increases the load and resets. It checks that the scenery moves and freezes on pause, the truck throws spray and fallen fragments reach the riverbed. After a successful run it writes four browser captures to `screenshots/` and records the Chrome version, errors, external requests and measurements in `local/chrome-check.json`.
 
-## 產生評審輸入
+## Build the judging dossier
 
-需 Node.js 22.18 以上。以下從專案根目錄為每次執行建立獨立輸出目錄。正式環境使用 `/output`。
+Use Node.js 22.18 or later. From the repository root, give each build an empty output directory. The competition grader supplies `/output`.
 
 ```sh
 mkdir -p local
@@ -60,22 +62,22 @@ release_dir=$(mktemp -d "$PWD/local/package.XXXXXX")
 MAKEFUN_OUTPUT_DIR="$release_dir" node main.ts
 ```
 
-目錄內會有 `game/`、`screenshots/` 與 `dossier.json`。第一張依檔名排序的圖是封面。根目錄的 `vendor/makefun-game.ts` 是本場 kit 原檔，dossier 使用該檔的 `buildDossier` 產生。
+The result contains `game/`, `screenshots/` and `dossier.json`. The first screenshot by filename is the cover. The root entry point calls `buildDossier` from the competition kit's original [makefun-game.ts](vendor/makefun-game.ts).
 
-若要重建這次驗收用的完整版本，先重跑 Chrome 腳本，再用以下指令。`KIT` 是本場 kit 的解壓目錄。這個工具另需 Python Pillow，會比對 Chrome 測過的檔案雜湊、實際圖片尺寸、原廠 vendor，以及兩次獨立 Node 輸出的每個位元組。輸出的 GitHub 原始碼 ZIP、`out/` 和驗證摘要都在 `local/releases/` 的版本子目錄內。
+To reproduce the full local release, run the Chrome check above, set `KIT` to the unpacked competition kit, and run the following command with Python and Pillow. The packager checks the browser-tested file hashes, image dimensions and vendor file, then compares every output byte across two independent Node builds. It writes the GitHub source ZIP, the packaged game and the verification summary under `local/releases/`.
 
 ```sh
 python tools/package_release.py --kit "$KIT" --node node
 ```
 
-## 本場 kit 檢查
+## Run the competition kit checks
 
-從解壓後的 kit 執行。設定 `REPO` 為本機有 commit 的參賽原始碼目錄，`SESSION` 為本次 Codex 的原始 rollout，`BUNDLE` 為原始碼庫外的本機逐字稿壓縮檔。使用能執行本場 CLI 的 Node 22.18+ 版本。
+Run these commands from the unpacked kit with Node.js 22.18 or later. Set `REPO` to the committed entry checkout, `SESSION` to this build's native Codex session file, `IMAGEGEN_SKILL` to the ImageGen instruction file used during the build, and `BUNDLE` to a transcript archive path outside the source repository. The dry run lists the files the kit will collect.
 
 ```sh
-node cli/makefun.mjs bundle --repo "$REPO" --session "$SESSION" --no-discover --no-family --dry-run
-node cli/makefun.mjs bundle --repo "$REPO" --session "$SESSION" --no-discover --no-family --out "$BUNDLE"
+node cli/makefun.mjs bundle --repo "$REPO" --session "$SESSION" --no-discover --no-family --context "$IMAGEGEN_SKILL" --dry-run
+node cli/makefun.mjs bundle --repo "$REPO" --session "$SESSION" --no-discover --no-family --context "$IMAGEGEN_SKILL" --out "$BUNDLE"
 MAKEFUN_OFFLINE=1 node cli/makefun.mjs check --kit . --repo "$REPO" --transcripts "$BUNDLE"
 ```
 
-本機檢查評估提交樹和建置紀錄。正式評分在 make.fun 伺服器進行。[本場規格](https://make.fun/api/competitions/best-physics-sandbox-game-20261129-0300/requirements)
+The kit checks the committed files and build record locally. The official grade runs on make.fun. [Competition requirements](https://make.fun/api/competitions/best-physics-sandbox-game-20261129-0300/requirements)

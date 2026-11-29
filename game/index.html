@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#192824">
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="lab.css">
+  <title>Bridge Break Lab · Salt Ridge Test Range</title>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand"><span class="mark" aria-hidden="true"><i></i></span>
+      <div><h1>BRIDGE BREAK <em>LAB</em></h1><span class="subtitle">STRUCTURAL LOAD TESTING</span></div>
+    </div>
+    <div class="actions">
+      <button id="reset" title="Restore the design and return to the workbench (R)">↶ Reset <kbd>R</kbd></button>
+      <button id="run" class="run">▶ Run test <kbd>SPACE</kbd></button>
+    </div>
+  </header>
+  <section class="range" aria-label="Canyon test range">
+    <div class="ribbon"><span class="range-name">Salt Ridge Gorge</span><span><i id="lamp"></i><b id="phase">WORKBENCH</b></span><span id="runNumber">RUN 00</span><span id="clock">00.00 s</span>
+      <span class="spacer"></span><span id="best" title="Heaviest crossing completed with no broken members this session">CLEAN RECORD —</span><label><input type="checkbox" id="grid" checked> Grid</label><label><input type="checkbox" id="slow"> Slow motion</label></div>
+    <div class="viewport">
+      <canvas data-landscape id="scene" width="2400" height="900" tabindex="0" aria-label="Bridge workbench. Click joints to connect them. Press Space to test or pause."></canvas>
+    </div>
+    <div class="telemetry">
+      <div><small>STRESS SCALE</small><div class="scale"><span>0%</span><i></i><span>100%</span></div></div>
+      <div><small>PEAK STRESS</small><strong id="stress">—</strong></div>
+      <div><small>MAX DEFLECTION</small><strong id="sag">—</strong></div>
+      <div class="trace"><small>FIRST FRACTURE</small><strong id="fracture">Awaiting test</strong></div>
+      <div id="event" class="readout-cell"><small id="eventCode">TEST STATUS</small><strong id="eventTitle">Ready</strong><span id="eventDetail">18.0 m span</span></div>
+    </div>
+  </section>
+  <section class="bench" aria-label="Construction toolbar">
+    <div class="toolgroup"><h2>BUILD TOOLS</h2><div class="tools" role="group" aria-label="Choose a tool">
+      <button data-tool="joint" title="Place a joint (1)"><i class="ico node"></i><span>Joint</span></button>
+      <button data-tool="deck" title="Lay a driveable deck between two joints (2)"><i class="ico road"></i><span>Deck</span></button>
+      <button data-tool="steel" title="Fit a steel beam or diagonal brace (3)"><i class="ico steel"></i><span>Steel</span></button>
+      <button data-tool="wood" title="Fit a timber beam or diagonal brace (4)"><i class="ico wood"></i><span>Timber</span></button>
+      <button data-tool="remove" title="Remove a member or joint (5)"><i class="ico cut"></i><span>Remove</span></button>
+    </div></div>
+    <div class="loadgroup"><h2>TRUCK MASS</h2><div class="stepper"><button id="lighter" aria-label="Remove two tonnes">−</button><output id="load">8 t</output><button id="heavier" aria-label="Add two tonnes">+</button></div></div>
+    <div class="plangroup"><h2>BLUEPRINT</h2><div class="plans"><button id="undo" title="Undo last construction edit (Z)">Undo</button><button id="blank">Blank</button><button id="starter">Preset</button></div></div>
+  </section>
+  <footer><span id="hint" role="status">Press Space to send the truck across. Reset to brace the first fracture.</span><button id="review" disabled>Inspect first break</button><span id="counts"></span></footer>
+</main>
+<img id="truckSprite" src="art/ballast-truck.png" alt="" hidden>
+<script src="structure.js"></script>
+<script src="water.js"></script><script src="physics.js"></script>
+<script src="render.js"></script>
+<script src="sunlight.js"></script><script src="weather.js"></script>
+<script src="lab.js"></script>
+</body>
+</html>

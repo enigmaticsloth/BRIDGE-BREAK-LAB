@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Bridge Break Lab · Paired load test</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="game/lab.css">
+  <style>
+    main{max-width:1540px;margin:3vh auto}.subtitle{font-size:13px}
+    .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    article{overflow:hidden;border:1px solid var(--line);background:var(--paper);color:var(--ink)}
+    .cap,.readout{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 14px}
+    .cap h2{font:italic 20px Georgia,serif;margin:0}.cap span,.readout{font:12px var(--mono)}.cap span{color:#688178}
+    .readout{height:46px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}.readout b{font-family:Arial,sans-serif;font-size:15px}
+    .control{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:15px 0}.control button,.control a{padding:8px 14px}
+    .control a{font-weight:700;color:var(--ink);background:var(--orange);border-radius:3px;text-decoration:none}
+    .note{font-size:14px}.metric{color:#57736b}canvas{cursor:default}
+    .view-switch{display:flex;gap:5px;margin-inline-start:auto}.view-switch button{font:12px var(--mono);padding:8px 10px}
+    .view-switch button[aria-pressed=true]{background:#c9d8cc}
+    .pair[data-view=original],.pair[data-view=repaired]{grid-template-columns:1fr}
+    .pair[data-view=original] article:last-child,.pair[data-view=repaired] article:first-child{display:none}
+    @media(max-width:900px){.pair{grid-template-columns:1fr}main{margin:0 auto}}
+  </style>
+</head>
+<body><main>
+  <header><div class="brand"><span class="mark" aria-hidden="true"><i></i></span>
+    <div><h1>BRIDGE BREAK <em>LAB</em></h1><span class="subtitle">PAIRED LOAD TEST / 8 TONNES</span></div>
+  </div></header>
+  <div class="pair">
+    <article><div class="cap"><h2>Original span</h2><span>23 MEMBERS</span></div><div class="viewport"><canvas data-landscape id="original" width="2400" height="900" aria-label="Original bridge under an eight-tonne truck"></canvas></div>
+      <div class="readout"><b id="left-state"></b><span class="metric" id="left-data"></span></div></article>
+    <article><div class="cap"><h2>One diagonal added</h2><span>24 MEMBERS</span></div><div class="viewport"><canvas data-landscape id="repaired" width="2400" height="900" aria-label="Bridge with one added diagonal under the same truck"></canvas></div>
+      <div class="readout"><b id="right-state"></b><span class="metric" id="right-data"></span></div></article>
+  </div>
+  <nav class="control"><button id="pause">Pause</button><button id="again">Replay</button><a href="game/index.html">Open workbench ▶</a>
+    <div class="view-switch" role="group" aria-label="Scene view"><button data-view="both" aria-pressed="true">Compare</button><button data-view="original" aria-pressed="false">Original only</button><button data-view="repaired" aria-pressed="false">Repaired only</button></div>
+  </nav>
+  <p class="note">Watch B15, the timber chord at midspan. Both trucks carry eight tonnes. Warm colors show members approaching their load limit.</p>
+</main>
+<img id="truckSprite" src="game/art/ballast-truck.png" alt="" hidden>
+<script src="game/structure.js"></script><script src="game/water.js"></script><script src="game/physics.js"></script>
+<script src="game/render.js"></script><script src="game/sunlight.js"></script><script src="game/weather.js"></script>
+<script>
+"use strict";
+const D=BridgeDesign, P=BridgePhysics;
+const views=["original","repaired"].map(id=>document.getElementById(id));
+let trials=[],paused=false,age=0,last=0,budget=0,readoutAt=0;
+function restart(){
+  const left=D.starter(),right=D.starter();
+  D.beam(right,right.nodes.find(n=>n.x===540&&n.y===292),right.nodes.find(n=>n.x===720&&n.y===212),"steel");
+  trials=[left,right].map(plan=>({plan,sim:P.start(plan,8),tonnes:8,grid:false,tool:"steel"}));
+  paused=false;BridgeWeather.setPaused(false);age=0;budget=0;readoutAt=0;last=performance.now();
+  for(let i=0;i<trials.length;i++){
+    views[i].dataset.settled="false";BridgeView.frame(views[i],trials[i]);
+  }
+  document.getElementById("pause").disabled=false;
+  document.getElementById("pause").textContent="Pause";
+}
+function draw(now){
+  const delta=Math.min(.06,(now-last)/1000);last=now;
+  if(!paused){
+    age+=delta;
+    if(age>1.3){
+      budget+=delta;
+      while(budget>=P.dt){
+        for(const v of trials)P.step(v.sim);
+        budget-=P.dt;
+      }
+    }
+  }
+  for(let i=0;i<trials.length;i++){
+    const v=trials[i],s=v.sim,key=i===0?"left":"right";
+    if(v.drawnAt!==s.time){
+      BridgeView.frame(views[i],v);v.drawnAt=s.time;
+      views[i].dataset.settled=String(s.settled);
+    }
+    if(now<readoutAt)continue;
+    const text=s.result==="pass"?"Crossing cleared":s.result==="fail"?"Truck lost":s.breaks.length?"B15 fractured":age<1.3?"Ready":"Truck in motion";
+    const field=document.getElementById(key+"-state"),data=document.getElementById(key+"-data");
+    if(field.textContent!==text)field.textContent=text;
+    const value=(s.result?s.finishedAt:s.time).toFixed(2)+" s · "+s.breaks.length+" broken";
+    if(data.textContent!==value)data.textContent=value;
+  }
+  if(now>=readoutAt)readoutAt=now+100;
+  if(trials.every(v=>v.sim.settled)){
+    const button=document.getElementById("pause");
+    if(!button.disabled){button.disabled=true;button.textContent="Settled";}
+  }
+  requestAnimationFrame(draw);
+}
+document.getElementById("pause").onclick=ev=>{paused=!paused;BridgeWeather.setPaused(paused);ev.currentTarget.textContent=paused?"Resume":"Pause";};
+document.getElementById("again").onclick=restart;
+for(const button of document.querySelectorAll("button[data-view]"))button.onclick=()=>{
+  document.querySelector(".pair").dataset.view=button.dataset.view;
+  for(const other of document.querySelectorAll("button[data-view]"))
+    other.setAttribute("aria-pressed",String(other===button));
+};
+document.getElementById("truckSprite").addEventListener("load",()=>trials.forEach(v=>{v.drawnAt=-1;}));
+restart();requestAnimationFrame(draw);
+</script></body></html>
